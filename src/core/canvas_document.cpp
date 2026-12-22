@@ -57,7 +57,7 @@ void CanvasDocument::replace_engine(std::unique_ptr<ICanvasEngine> backend) {
     backend->write_region(pixels.bounds(), pixels);
     m_engine = std::move(backend);
     m_engine->use_telemetry(*m_telemetry);
-    m_engine->set_translucent(m_transparent_background);
+    m_engine->set_translucent(m_alpha_display);
     // What is shown, and anything floating over it, is laid out again.
     rebuild_flattened();
 }

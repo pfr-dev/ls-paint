@@ -30,8 +30,7 @@ public:
         : m_files(files), m_codecs(codecs) {}
 
     IoResult new_document(CanvasDocument& document, HistoryStack& history);
-    IoResult open_document(CanvasDocument& document, HistoryStack& history, const std::filesystem::path& path,
-                           bool keep_transparency, Rgba8 flatten_background);
+    IoResult open_document(CanvasDocument& document, HistoryStack& history, const std::filesystem::path& path);
     IoResult save_document(CanvasDocument& document, HistoryStack& history, const std::filesystem::path& path,
                            const Codec& codec);
     IoResult save_document(CanvasDocument& document, HistoryStack& history);

@@ -13,21 +13,22 @@ namespace lsp {
 IoResult DocumentService::new_document(CanvasDocument& document, HistoryStack& history) {
     document.restore(PixelBuffer(kDefaultCanvasWidth, kDefaultCanvasHeight, kWhite));
     document.set_transparent_background(false);
+    document.set_alpha_display(false);
     history.clear();
     m_current_path.clear();
     return IoResult::success();
 }
 
 IoResult DocumentService::open_document(CanvasDocument& document, HistoryStack& history,
-                                        const std::filesystem::path& path, bool keep_transparency,
-                                        Rgba8 flatten_background) {
+                                        const std::filesystem::path& path) {
     Result<PixelBuffer> loaded = load_image(m_files, m_codecs, path);
     if (!loaded) return IoResult::failure(loaded.error().detail);
     if (loaded->width() > kMaxCanvasDimension || loaded->height() > kMaxCanvasDimension)
         return IoResult::failure("Image is larger than the canvas limit: " + utf8_from_path(path));
-    const bool transparent = keep_transparency && has_transparency(*loaded);
-    document.restore(keep_transparency ? std::move(*loaded) : flatten_to_opaque(*loaded, flatten_background));
+    const bool transparent = has_transparency(*loaded);
+    document.restore(std::move(*loaded));
     document.set_transparent_background(transparent);
+    document.set_alpha_display(transparent);
     history.clear();
     m_current_path = path;
     return IoResult::success();

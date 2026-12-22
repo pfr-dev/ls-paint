@@ -305,6 +305,10 @@ UiState::UiState(AppWindow& window, AppController& controller)
         m_controller.set_transparent_selection(on);
         refresh();
     });
+    m_window.global<UserState>().on_toggle_transparent_background([this] {
+        m_controller.set_transparent_background(!m_controller.document().transparent_background());
+        refresh();
+    });
     m_window.global<UserState>().on_delete_selection([this] {
         sync_colors();
         m_controller.delete_selection_contents();

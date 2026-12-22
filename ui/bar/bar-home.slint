@@ -373,6 +373,14 @@ export component HomeBar inherits Bar {
                         checked: UserState.transparent-selection;
                         clicked => { UserState.toggle-transparent-selection(); }
                     }
+
+                    BarDropdownDivider {}
+                    BarDropdownItem {
+                        text: @tr("Transparent background");
+                        checkable: true;
+                        checked: DocumentState.transparent-background;
+                        clicked => { UserState.toggle-transparent-background(); }
+                    }
                 }
             }
 
@@ -430,6 +438,14 @@ export component HomeBar inherits Bar {
                         checkable: true;
                         checked: UserState.transparent-selection;
                         clicked => { UserState.toggle-transparent-selection(); }
+                    }
+
+                    BarDropdownDivider {}
+                    BarDropdownItem {
+                        text: @tr("Transparent background");
+                        checkable: true;
+                        checked: DocumentState.transparent-background;
+                        clicked => { UserState.toggle-transparent-background(); }
                     }
 
                     BarDropdownDivider {}

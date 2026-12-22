@@ -83,6 +83,11 @@ public:
     [[nodiscard]] bool transparent_background() const noexcept { return m_transparent_background; }
     void set_transparent_background(bool on) {
         m_transparent_background = on;
+        if (on) set_alpha_display(true);
+    }
+    [[nodiscard]] bool alpha_display() const noexcept { return m_alpha_display; }
+    void set_alpha_display(bool on) {
+        m_alpha_display = on;
         m_engine->set_translucent(on);
     }
     // What space the picture gives up shows: `background`, or nothing at all
@@ -125,6 +130,7 @@ private:
     std::optional<FloatingContents> m_floating;
     std::optional<Rgba8> m_transparent_color;
     bool m_transparent_background = false;
+    bool m_alpha_display = false;
     std::uint64_t m_generation = 0;
 };
 

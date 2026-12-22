@@ -269,6 +269,12 @@ void AppController::set_transparent_selection(bool on) {
     refresh_transparent_color();
 }
 
+void AppController::set_transparent_background(bool on) {
+    const std::lock_guard lock(m_document_mutex);
+    m_document.set_transparent_background(on);
+    m_document.mark_dirty(m_document.bounds());
+}
+
 Rgba8 AppController::vacated_fill() const {
     return m_document.vacated(m_colors.ink(PointerButton::Secondary));
 }
@@ -410,8 +416,7 @@ IoResult AppController::new_document() {
 
 IoResult AppController::open_document(const std::filesystem::path& path) {
     const std::lock_guard lock(m_document_mutex);
-    return m_documents.open_document(m_document, m_history, path, m_keep_transparency,
-                                     m_colors.ink(PointerButton::Secondary));
+    return m_documents.open_document(m_document, m_history, path);
 }
 
 IoResult AppController::save_document(const std::filesystem::path& path, const Codec& codec) {

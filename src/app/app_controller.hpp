@@ -86,6 +86,7 @@ public:
     void set_transparent_selection(bool on);
     [[nodiscard]] bool transparent_selection() const noexcept { return m_transparent_selection; }
     void refresh_transparent_color();
+    void set_transparent_background(bool on);
     void set_keep_transparency(bool on) noexcept { m_keep_transparency = on; }
     [[nodiscard]] bool keep_transparency() const noexcept { return m_keep_transparency; }
 
