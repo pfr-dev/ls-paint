@@ -27,6 +27,11 @@ target_link_libraries(lsp_color_tests PRIVATE lsp_core)
 target_include_directories(lsp_color_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME lsp_color_tests COMMAND lsp_color_tests)
 
+add_executable(lsp_selection_rotation_tests selection_rotation_test.cpp)
+target_link_libraries(lsp_selection_rotation_tests PRIVATE lsp_core)
+target_include_directories(lsp_selection_rotation_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME lsp_selection_rotation_tests COMMAND lsp_selection_rotation_tests)
+
 add_executable(lsp_text_tests text_test.cpp)
 target_link_libraries(lsp_text_tests PRIVATE lsp_core)
 target_include_directories(lsp_text_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -98,11 +103,11 @@ add_custom_target(snapshots
 )
 
 if(MSVC)
-    foreach(target lsp_tests lsp_brush_stroke_tests lsp_slint_bridge_tests lsp_raster_tests lsp_color_tests lsp_text_tests lsp_io_tests lsp_shape_tests lsp_tile_resample_tests lsp_preview_cache_tests lsp_debug_stats_tests lsp_ui_tests)
+    foreach(target lsp_tests lsp_brush_stroke_tests lsp_slint_bridge_tests lsp_raster_tests lsp_color_tests lsp_selection_rotation_tests lsp_text_tests lsp_io_tests lsp_shape_tests lsp_tile_resample_tests lsp_preview_cache_tests lsp_debug_stats_tests lsp_ui_tests)
         target_compile_options(${target} PRIVATE /W4)
     endforeach()
 else()
-    foreach(target lsp_tests lsp_brush_stroke_tests lsp_slint_bridge_tests lsp_raster_tests lsp_color_tests lsp_text_tests lsp_io_tests lsp_shape_tests lsp_tile_resample_tests lsp_preview_cache_tests lsp_debug_stats_tests lsp_ui_tests)
+    foreach(target lsp_tests lsp_brush_stroke_tests lsp_slint_bridge_tests lsp_raster_tests lsp_color_tests lsp_selection_rotation_tests lsp_text_tests lsp_io_tests lsp_shape_tests lsp_tile_resample_tests lsp_preview_cache_tests lsp_debug_stats_tests lsp_ui_tests)
         target_compile_options(${target} PRIVATE -Wall -Wextra)
     endforeach()
 endif()
@@ -119,6 +124,7 @@ set(LSP_TEST_TARGETS
     lsp_shape_tests
     lsp_store_tests
     lsp_tile_resample_tests
+    lsp_selection_rotation_tests
     lsp_preview_cache_tests
     lsp_debug_stats_tests
     lsp_ui_tests
