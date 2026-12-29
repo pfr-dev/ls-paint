@@ -163,6 +163,12 @@ std::vector<SelectionGrip> grip_centres(const RectI& bounds, float scale) {
     return grips;
 }
 
+void publish_rotate_handle(AppWindow& window, const std::optional<Point2f>& centre, float radius) {
+    auto& state = window.global<DocumentState>();
+    state.set_rotate_handle_radius(centre ? radius : 0.0f);
+    if (centre) state.set_rotate_handle({centre->x, centre->y});
+}
+
 std::vector<Point2f> turned_frame(const RectI& frame, float rotation, float scale) {
     std::vector<Point2f> points;
     for (const SelectionHandle handle : {SelectionHandle::Nw, SelectionHandle::Ne, SelectionHandle::Se,
@@ -586,6 +592,7 @@ void SelectionOverlayController::update_ants() {
             m_text_grips_key = std::move(text_grips_key);
             publish_grips(std::move(text_grips));
         }
+        publish_rotate_handle(m_window, std::nullopt, 0.0f);
         return;
     }
 
@@ -704,9 +711,12 @@ void SelectionOverlayController::update_ants() {
     }
 
     std::vector<SelectionGrip> grips;
+    std::optional<Point2f> turn_handle;
     if (visible && bounds.width >= kMinHandleSpan && bounds.height >= kMinHandleSpan &&
         tool == ETool::SELECTION) {
         grips = grip_centres(bounds, scale);
+        const Point2f anchor = rotate_handle_anchor(bounds, scale / ratio);
+        turn_handle = Point2f{anchor.x * scale, anchor.y * scale};
     } else if (text_gripped &&
                (dragging || (text_box.width >= kMinHandleSpan && text_box.height >= kMinHandleSpan))) {
         grips = grip_centres(text_box, scale);
@@ -715,6 +725,7 @@ void SelectionOverlayController::update_ants() {
     }
     m_text_grips_key.clear();
     publish_grips(std::move(grips));
+    publish_rotate_handle(m_window, turn_handle, kRotateHandleRadius * ratio);
 }
 
 }  // namespace lsp

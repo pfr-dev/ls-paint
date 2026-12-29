@@ -21,6 +21,7 @@ constexpr float kClosePolygonDistance = 6.0f;
 // a drag is treated as a click.
 constexpr float kRotateHitRadius = 24.0f;
 constexpr float kMinRotateDegrees = 1.0f;
+constexpr float kSelectionRotateStepDegrees = 15.0f;
 
 RectI rect_from_corners(Point2f a, Point2f b) {
     const int left = floor_to_int(std::min(a.x, b.x));
@@ -49,15 +50,17 @@ void update_resize_hover(ToolInteraction& interaction, const ToolContext& contex
 void update_rotate_hover(ToolInteraction& interaction, const ToolContext& context, Point2f position) {
     const SelectionMask& selection = context.document.selection();
     const RectI bounds = selection.bounds();
-    interaction.rotate_hover =
-        selection.active() && !bounds.empty() && in_rotate_zone(bounds, position, context.zoom);
+    interaction.rotate_hover = selection.active() && !bounds.empty() &&
+                               (in_rotate_zone(bounds, position, context.zoom) ||
+                                rotate_handle_at(bounds, position, context.zoom));
 }
 
 void update_move_hover(ToolInteraction& interaction, const ToolContext& context, Point2f position) {
     const SelectionMask& selection = context.document.selection();
     const RectI bounds = selection.bounds();
     interaction.move_hover = selection.active() && !bounds.empty() && bounds.contains(position) &&
-                             !handle_at(bounds, position, context.zoom);
+                             !handle_at(bounds, position, context.zoom) &&
+                             !rotate_handle_at(bounds, position, context.zoom);
 }
 
 Point2f rect_centre(RectI bounds) {
@@ -81,6 +84,16 @@ bool in_rotate_zone(RectI bounds, Point2f position, float zoom) {
     for (const SelectionHandle corner : kCorners)
         if (distance(handle_anchor(bounds, corner), position) <= kRotateHitRadius) return true;
     return false;
+}
+
+Point2f rotate_handle_anchor(RectI bounds, float zoom) {
+    return {static_cast<float>(bounds.x) + bounds.width / 2.0f,
+            std::max(static_cast<float>(bounds.y) - kRotateHandleOffset / zoom, kRotateHandleRadius / zoom)};
+}
+
+bool rotate_handle_at(RectI bounds, Point2f position, float zoom) {
+    if (bounds.width < kMinHandleSpan || bounds.height < kMinHandleSpan) return false;
+    return distance(rotate_handle_anchor(bounds, zoom), position) * zoom <= kRotateHandleRadius;
 }
 
 float bearing_degrees(Point2f centre, Point2f position) {
@@ -268,6 +281,24 @@ void SelectionTool::on_pointer_down(ToolContext& context, Point2f position, Poin
 
     const RectI bounds = selection.bounds();
     if (selection.active() && !bounds.empty()) {
+        const auto start_turn = [&] {
+            remember_selection(context);
+            m_rotate_centre = rotate_pivot(bounds, m_float_before);
+            m_rotate_angle_start = distance(m_rotate_centre, position) * context.zoom < kRotateHandleRadius
+                                       ? std::nanf("")
+                                       : bearing_degrees(m_rotate_centre, position);
+            m_rotate_degrees = 0.0f;
+            m_turn_previewed = false;
+            m_interaction.rotate_hover = true;
+            m_interaction.rotate_active = true;
+            m_drag = Drag::Rotate;
+        };
+
+        if (rotate_handle_at(bounds, position, context.zoom)) {
+            start_turn();
+            return;
+        }
+
         // The grips sit on the border, which is also inside the selection, so
         // they win over "drag the contents around".
         if (const std::optional<SelectionHandle> handle = handle_at(bounds, position, context.zoom)) {
@@ -295,14 +326,7 @@ void SelectionTool::on_pointer_down(ToolContext& context, Point2f position, Poin
         // Just outside a corner the press starts a turn instead of a new
         // marquee.
         if (in_rotate_zone(bounds, position, context.zoom)) {
-            remember_selection(context);
-            m_rotate_centre = rotate_pivot(bounds, m_float_before);
-            m_rotate_angle_start = bearing_degrees(m_rotate_centre, position);
-            m_rotate_degrees = 0.0f;
-            m_turn_previewed = false;
-            m_interaction.rotate_hover = true;
-            m_interaction.rotate_active = true;
-            m_drag = Drag::Rotate;
+            start_turn();
             return;
         }
     }
@@ -491,11 +515,17 @@ void SelectionTool::finish_resize_drag(ToolContext& context, Point2f position) {
 }
 
 void SelectionTool::rotate_to(ToolContext& context, Point2f position, bool exact) {
+    if (std::isnan(m_rotate_angle_start)) {
+        if (distance(m_rotate_centre, position) * context.zoom < kRotateHandleRadius) return;
+        m_rotate_angle_start = bearing_degrees(m_rotate_centre, position);
+    }
     float degrees = wrap_degrees(bearing_degrees(m_rotate_centre, position) - m_rotate_angle_start);
     if (context.shift) {
         // Snap the angle the contents end up at, not the turn made in this drag.
         const float held = m_float_before ? m_float_before->rotation : 0.0f;
-        degrees = wrap_degrees(std::round((held + degrees) / kRotateStepDegrees) * kRotateStepDegrees - held);
+        degrees = wrap_degrees(std::round((held + degrees) / kSelectionRotateStepDegrees) *
+                                   kSelectionRotateStepDegrees -
+                               held);
     }
     // Once the drag is over, a turn only previewed is made real.
     if (degrees == m_rotate_degrees && !(exact && m_turn_previewed)) return;
@@ -512,9 +542,11 @@ void SelectionTool::rotate_to(ToolContext& context, Point2f position, bool exact
     floating = m_float_before;
     if (std::abs(degrees) >= kMinRotateDegrees) {
         restore_lifted(context);
-        m_turn_previewed = !exact && floating && context.document.display().preview_turn(selection, *floating, degrees);
-        if (!m_turn_previewed)
+        const bool previewed =
+            !exact && floating && context.document.display().preview_turn(selection, *floating, degrees);
+        if (!previewed)
             (void)rotate_contents(PixelBuffer{}, selection, floating, degrees, context.vacated_fill());
+        m_turn_previewed = !exact;
     } else {
         m_turn_previewed = false;
     }

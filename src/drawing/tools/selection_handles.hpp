@@ -25,6 +25,9 @@ inline constexpr int kMinHandleSpan = 8;
 // reach of the grip as drawn, whatever the zoom.
 inline constexpr float kHandleHitRadius = 3.5f;
 
+inline constexpr float kRotateHandleRadius = 6.0f;
+inline constexpr float kRotateHandleOffset = 20.0f;
+
 // The steps Shift snaps a turn to.
 inline constexpr float kRotateStepDegrees = 45.0f;
 
@@ -38,6 +41,10 @@ inline constexpr float kRotateStepDegrees = 45.0f;
 // True when a press at `position` would start a turn: near a corner, but not on
 // a resize grip or inside the box, which take the press first.
 [[nodiscard]] bool in_rotate_zone(RectI bounds, Point2f position, float zoom);
+
+[[nodiscard]] Point2f rotate_handle_anchor(RectI bounds, float zoom);
+
+[[nodiscard]] bool rotate_handle_at(RectI bounds, Point2f position, float zoom);
 
 // The pointer's bearing from a point, in degrees. Canvas y runs down, so a
 // growing bearing is a turn to the right.

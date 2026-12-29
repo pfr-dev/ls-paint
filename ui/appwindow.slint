@@ -252,6 +252,8 @@ export component AppWindow inherits Window {
     property <length> text-grab-in: 1phx;
     // Side of a selection grip in device pixels.
     property <float> grip-size: max(3.0, round(7.0 * root.device-ratio / 1.7));
+    property <float> rotate-stem: DocumentState.grips[4].y - root.grip-size / 2.0
+        - (DocumentState.rotate-handle.y + DocumentState.rotate-handle-radius);
     // Moves a view offset to a whole device pixel. The tiles, the outline and
     // the grips all sit on the offset, so one that lands between pixels shifts
     // each of them by a different amount.
@@ -1271,6 +1273,25 @@ export component AppWindow inherits Window {
                         height: (root.grip-size + 2.0) / root.device-ratio * 1px;
                         paper-x: touch.absolute-position.x;
                         paper-y: touch.absolute-position.y;
+                    }
+
+                    if DocumentState.rotate-handle-radius > 0 && root.rotate-stem > 0 : Rectangle {
+                        x: root.canvas-origin + round(DocumentState.rotate-handle.x) / root.device-ratio * 1px;
+                        y: root.canvas-origin + round(DocumentState.rotate-handle.y + DocumentState.rotate-handle-radius) / root.device-ratio * 1px;
+                        width: root.hairline;
+                        height: root.rotate-stem / root.device-ratio * 1px;
+                        background: black;
+                    }
+
+                    if DocumentState.rotate-handle-radius > 0 : Rectangle {
+                        x: root.canvas-origin + (DocumentState.rotate-handle.x - DocumentState.rotate-handle-radius) / root.device-ratio * 1px;
+                        y: root.canvas-origin + (DocumentState.rotate-handle.y - DocumentState.rotate-handle-radius) / root.device-ratio * 1px;
+                        width: 2.0 * DocumentState.rotate-handle-radius / root.device-ratio * 1px;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        background: white;
+                        border-width: root.hairline;
+                        border-color: black;
                     }
 
                     // The badge at the pointer, while it is over the rotate zone

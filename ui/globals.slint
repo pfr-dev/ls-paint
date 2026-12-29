@@ -274,6 +274,8 @@ export global DocumentState {
     // Empty unless the selection tool is holding a selection big enough for
     // the grips not to swallow the drag-inside-to-move target.
     in property <[SelectionGrip]> grips;
+    in property <SelectionGrip> rotate-handle;
+    in property <float> rotate-handle-radius;
 }
 
 export global ToolOptions {
