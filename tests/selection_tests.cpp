@@ -933,9 +933,9 @@ void test_dragging_outside_a_corner_turns_the_contents() {
     CHECK((fixture.doc.flattened().at(4, 4) == Rgba8{1, 2, 3, 255}));
 }
 
-// Shift snaps the turn to the nearest 45 degrees, so the drag leaves exactly
-// what a 45-degree turn of the same contents leaves.
-void test_a_rotate_drag_holding_shift_snaps_to_45_degrees() {
+// Shift snaps the turn to the nearest 15 degrees, so a drag of about 49 degrees
+// leaves exactly what a 45-degree turn of the same contents leaves.
+void test_a_rotate_drag_holding_shift_snaps_to_15_degree_steps() {
     Fixture dragged;
     Fixture turned;
     for (Fixture* fixture : {&dragged, &turned}) {
@@ -1318,7 +1318,7 @@ int main() {
     test_turning_twenty_then_thirty_matches_fifty();
     test_a_run_of_turns_keeps_the_source_at_the_run_box();
     test_dragging_outside_a_corner_turns_the_contents();
-    test_a_rotate_drag_holding_shift_snaps_to_45_degrees();
+    test_a_rotate_drag_holding_shift_snaps_to_15_degree_steps();
     test_a_rotate_drag_is_one_undo_step();
     test_a_rotate_drag_that_never_moves_is_a_no_op();
     test_hovering_inside_a_selection_offers_to_move_it();
