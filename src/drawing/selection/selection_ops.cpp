@@ -145,23 +145,58 @@ std::pair<int, int> turned_size(int width, int height, Turn turn) {
             ceil_to_int(std::abs(turn.sine) * width + std::abs(turn.cosine) * height - kSizeSlack)};
 }
 
-// A block turned about its centre: the pixels and the mask that says which of
-// them belong to it.
-struct TurnedBlock {
-    PixelBuffer pixels;
-    std::vector<std::uint8_t> mask;
-};
+float sample_bilinear(const PixelBuffer& source, const RegionMask& source_mask, float from_x, float from_y,
+                      Rgba8& colour) {
+    const float tap_x = from_x - 0.5f;
+    const float tap_y = from_y - 0.5f;
+    const int left = floor_to_int(tap_x);
+    const int top = floor_to_int(tap_y);
+    const float across = tap_x - static_cast<float>(left);
+    const float down = tap_y - static_cast<float>(top);
+    float coverage = 0.0f;
+    float alpha = 0.0f;
+    float red = 0.0f;
+    float green = 0.0f;
+    float blue = 0.0f;
+    for (int tap = 0; tap < 4; ++tap) {
+        const int x = left + (tap & 1);
+        const int y = top + (tap >> 1);
+        if (!source.contains(x, y)) continue;
+        const std::size_t index = grid_index(x, y, source.width());
+        if (index >= source_mask.size() || source_mask[index] == 0) continue;
+        const float weight = ((tap & 1) ? across : 1.0f - across) * ((tap >> 1) ? down : 1.0f - down);
+        const Rgba8 pixel = source.at(x, y);
+        const float weighted = weight * pixel.a;
+        coverage += weight;
+        alpha += weighted;
+        red += weighted * pixel.r;
+        green += weighted * pixel.g;
+        blue += weighted * pixel.b;
+    }
+    colour = kTransparent;
+    if (alpha > 0.0f)
+        colour = {static_cast<std::uint8_t>(round_to_int(red / alpha)),
+                  static_cast<std::uint8_t>(round_to_int(green / alpha)),
+                  static_cast<std::uint8_t>(round_to_int(blue / alpha)),
+                  static_cast<std::uint8_t>(round_to_int(alpha))};
+    return coverage;
+}
 
-// Turns a block by `radians`. The box grows so its corners fit, and a pixel is
-// sampled from the single pixel its centre lands on, the way a rescale samples,
-// so a turn never softens an edge. A destination that came from outside the
-// block, or from a pixel the mask leaves out, stays unset.
-TurnedBlock turned_block(const PixelBuffer& source, const RegionMask& source_mask, float radians) {
+}
+
+// Turns a block by `radians`. The box grows so its corners fit. A quarter turn,
+// or any turn made without smoothing, samples the single pixel a pixel's centre
+// lands on, the way a rescale samples, so it never softens an edge; any other
+// angle blends the four pixels around that point. A destination that no
+// selected pixel of the block reaches stays unset.
+TurnedBlock turned_block(const PixelBuffer& source, const RegionMask& source_mask, float radians,
+                         bool smooth) {
     // A quarter turn has to come out exactly as the right-angle transform does,
     // which turn_by() takes care of.
     const Turn turn = turn_by(radians);
     const float straight = turn.cosine;
     const float square = turn.sine;
+    const bool nearest = !smooth || turn.sine == 0.0f || turn.cosine == 0.0f;
     const auto [width, height] = turned_size(source.width(), source.height(), turn);
 
     TurnedBlock result{PixelBuffer(width, height),
@@ -178,8 +213,18 @@ TurnedBlock turned_block(const PixelBuffer& source, const RegionMask& source_mas
             // Back from a turned pixel to the pixel its centre came from.
             const float dx = pixel_center(x) - centre_x;
             const float dy = pixel_center(y) - centre_y;
-            const int source_x = floor_to_int(dx * straight + dy * square + source_centre_x);
-            const int source_y = floor_to_int(-dx * square + dy * straight + source_centre_y);
+            const float from_x = dx * straight + dy * square + source_centre_x;
+            const float from_y = -dx * square + dy * straight + source_centre_y;
+            if (!nearest) {
+                Rgba8 blended;
+                if (sample_bilinear(source, source_mask, from_x, from_y, blended) > 0.0f) {
+                    result.pixels.at(x, y) = blended;
+                    result.mask[grid_index(x, y, width)] = 1;
+                }
+                continue;
+            }
+            const int source_x = floor_to_int(from_x);
+            const int source_y = floor_to_int(from_y);
             if (!source.contains(source_x, source_y)) continue;
             const std::size_t index = grid_index(source_x, source_y, source.width());
             if (index >= source_mask.size() || source_mask[index] == 0) continue;
@@ -189,6 +234,8 @@ TurnedBlock turned_block(const PixelBuffer& source, const RegionMask& source_mas
     }
     return result;
 }
+
+namespace {
 
 bool has_selection(const SelectionMask& mask) { return mask.active() && !mask.bounds().empty(); }
 
@@ -440,7 +487,7 @@ SelectionEdit transform_contents(const PixelBuffer& pixels, SelectionMask& mask,
 
 SelectionEdit rotate_contents(const PixelBuffer& pixels, SelectionMask& mask,
                               std::optional<FloatingContents>& floating, float degrees, Rgba8 fill,
-                              Point2i origin) {
+                              Point2i origin, bool smooth) {
     SelectionEdit edit;
     if (!begin_float_edit(pixels, mask, floating, fill, edit, origin)) return {};
 
@@ -464,7 +511,8 @@ SelectionEdit rotate_contents(const PixelBuffer& pixels, SelectionMask& mask,
                  : resample(contents.source_mask, contents.source.width(), contents.source.height(),
                             base_width, base_height);
 
-    TurnedBlock turned = turned_block(base_pixels, base_mask, radians_from_degrees(contents.rotation));
+    TurnedBlock turned =
+        turned_block(base_pixels, base_mask, radians_from_degrees(contents.rotation), smooth);
     const float centre_x = contents.turn_bounds.x + base_width / 2.0f;
     const float centre_y = contents.turn_bounds.y + base_height / 2.0f;
     contents.position = {round_to_int(centre_x - turned.pixels.width() / 2.0f),

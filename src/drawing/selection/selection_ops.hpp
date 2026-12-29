@@ -30,6 +30,16 @@ struct SelectionEdit {
 
 enum class ContentTransform { RotateCw90, RotateCcw90, Rotate180, FlipHorizontal, FlipVertical };
 
+// A block turned about its centre: the pixels and the mask that says which of
+// them belong to it.
+struct TurnedBlock {
+    PixelBuffer pixels;
+    std::vector<std::uint8_t> mask;
+};
+
+[[nodiscard]] TurnedBlock turned_block(const PixelBuffer& source, const RegionMask& source_mask,
+                                       float radians, bool smooth = true);
+
 // Inverts the color of the pixels of `region` that the selection holds, or all
 // of them when nothing is selected. Transparency is left alone.
 void invert_colors(PixelBuffer& pixels, const SelectionMask& mask, RectI region, Point2i origin = {});
@@ -120,7 +130,7 @@ void translate_contents(SelectionMask& mask, FloatingContents& contents, int dx,
 // a full circle restores the contents as they were. The layer is not modified.
 [[nodiscard]] SelectionEdit rotate_contents(const PixelBuffer& pixels, SelectionMask& mask,
                                             std::optional<FloatingContents>& floating, float degrees,
-                                            Rgba8 fill, Point2i origin = {});
+                                            Rgba8 fill, Point2i origin = {}, bool smooth = true);
 
 // Stretches the selection and its contents to `width` x `height`, keeping the
 // top-left corner where it is and lifting the contents first when needed.

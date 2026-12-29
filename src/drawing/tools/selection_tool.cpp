@@ -545,7 +545,7 @@ void SelectionTool::rotate_to(ToolContext& context, Point2f position, bool exact
         const bool previewed =
             !exact && floating && context.document.display().preview_turn(selection, *floating, degrees);
         if (!previewed)
-            (void)rotate_contents(PixelBuffer{}, selection, floating, degrees, context.vacated_fill());
+            (void)rotate_contents(PixelBuffer{}, selection, floating, degrees, context.vacated_fill(), {}, exact);
         m_turn_previewed = !exact;
     } else {
         m_turn_previewed = false;
